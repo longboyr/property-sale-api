@@ -9,12 +9,14 @@ export class PropertiesController {
   constructor(private readonly propertiesService: PropertiesService) {}
 
   @Post()
-  create(@Body() dto: CreatePropertyDto): Property {
+  async create(@Body() dto: CreatePropertyDto): Promise<Property> {
     return this.propertiesService.addProperty(dto);
   }
 
   @Get()
-  search(@Query() query: SearchPropertiesDto): PropertySearchResult[] {
+  async search(
+    @Query() query: SearchPropertiesDto,
+  ): Promise<PropertySearchResult[]> {
     return this.propertiesService.search(query);
   }
 }

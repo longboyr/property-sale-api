@@ -13,7 +13,7 @@ describe('PropertiesService', () => {
     service = module.get<PropertiesService>(PropertiesService);
   });
 
-  it('adds a property and returns it with id and createdAt', () => {
+  it('adds a property and returns it with id and createdAt', async () => {
     const dto: CreatePropertyDto = {
       address: '10 Main St',
       suburb: 'Richmond',
@@ -21,7 +21,7 @@ describe('PropertiesService', () => {
       description: '3 bed townhouse',
     };
 
-    const created = service.addProperty(dto);
+    const created = await service.addProperty(dto);
     expect(created.id).toBeDefined();
     expect(created.createdAt).toBeInstanceOf(Date);
     expect(created.address).toBe(dto.address);
@@ -29,34 +29,34 @@ describe('PropertiesService', () => {
     expect(created.salePrice).toBe(dto.salePrice);
   });
 
-  it('search returns pricePosition relative to suburb average', () => {
-    service.addProperty({
+  it('search returns pricePosition relative to suburb average', async () => {
+    await service.addProperty({
       address: 'A',
       suburb: 'X',
       salePrice: 100,
       description: 'A',
     });
-    service.addProperty({
+    await service.addProperty({
       address: 'B',
       suburb: 'X',
       salePrice: 300,
       description: 'B',
     });
-    service.addProperty({
+    await service.addProperty({
       address: 'C',
       suburb: 'Y',
       salePrice: 1000,
       description: 'C',
     });
 
-    const resultsAll = service.search({});
+    const resultsAll = await service.search({});
     const mapAll = new Map(resultsAll.map((r) => [r.address, r.pricePosition]));
     // Suburb X avg = 200 -> A BELOW, B ABOVE
     expect(mapAll.get('A')).toBe('BELOW');
     expect(mapAll.get('B')).toBe('ABOVE');
 
     // Filter by suburb X only
-    const resultsX = service.search({ suburb: 'X' });
+    const resultsX = await service.search({ suburb: 'X' });
     expect(resultsX).toHaveLength(2);
     expect(new Set(resultsX.map((r) => r.suburb))).toEqual(new Set(['X']));
   });
