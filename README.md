@@ -1,98 +1,57 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Property Sale API by Adulfo
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A small NestJS service demo to add and search properties for sale. It uses in-memory storage and an in-memory cache with write-time aggregation (event-driven). 
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
-
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Quick start
 
 ```bash
-$ npm install
+npm install
+npm run start:dev
 ```
 
-## Compile and run the project
+Docs available at `/docs`. Health check at `/health`.
 
-```bash
-# development
-$ npm run start
+## Architecture
 
-# watch mode
-$ npm run start:dev
+- **Framework**: NestJS (Express)
+- **Modules**: `AppModule`, `PropertiesModule`
+- **Layers**: Controller → Service → DTOs/Types
+- **Storage**: In-memory array (no DB)
+- **Caching**: Global in-memory cache-manager
+- **Aggregation**: Event-driven, write-time updates to `{sum,count}` per suburb
+- **Logging**: Winston (JSON). Per-request interceptor logs method, URL, status, duration
+- **Validation**: Global `ValidationPipe` with whitelist/transform
+- **API Docs**: Swagger at `/docs`
 
-# production mode
-$ npm run start:prod
-```
+### Request flow
 
-## Run tests
+1) Client request → Controller (`/properties`) → Service
 
-```bash
-# unit tests
-$ npm run test
+2) On write (`POST /properties`):
+   - Persist to in-memory list
+   - Emit `property.created` event
+   - Handler updates cache key `suburb:avg:<suburb>` by incrementing `{sum,count}`
 
-# e2e tests
-$ npm run test:e2e
+3) On read (`GET /properties[?suburb]`):
+   - Build set of requested suburbs (all if no filter)
+   - Load `{sum,count}` from cache; compute and cache only misses
+   - Classify each property price as ABOVE/BELOW/EQUAL vs suburb average
 
-# test coverage
-$ npm run test:cov
-```
+## Endpoints
 
-## Deployment
+- `GET /health` → basic health string
+- `POST /properties` → create property
+- `GET /properties?suburb=Richmond` → search; without `suburb` returns all with price position
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Configuration
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+- Environment variables read via `process.env` (see `src/main.ts` for logging level and port)
+- Redis is NOT required; cache uses the default in-memory store
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+## Assumptions
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- No persistence layer by design (demo). Data resets on process restart
+- Event handling is in-process (single-instance). For multi-instance, use Redis or a DB for aggregates and a real message broker
+- Average is arithmetic mean; equality uses a small tolerance (`epsilon = 1e-6`)
+- Cache TTL for aggregates is long-lived (1 day). Writes keep it fresh
+- `suburb` is a plain string; no normalization or geo-lookup is applied
