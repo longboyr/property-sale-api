@@ -1,16 +1,21 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PropertiesController } from './properties.controller';
 import { PropertiesService } from './properties.service';
+import type { CreatePropertyDto } from './properties/dto/create-property.dto';
+import type { SearchPropertiesDto } from './properties/dto/search-properties.dto';
 
 describe('PropertiesController', () => {
   let controller: PropertiesController;
 
   const mockService: Partial<PropertiesService> = {
-    addProperty: jest.fn().mockImplementation(async (dto) => ({
+    addProperty: jest.fn().mockResolvedValue({
       id: '1',
       createdAt: new Date(),
-      ...dto,
-    })),
+      address: 'A',
+      suburb: 'X',
+      salePrice: 100,
+      description: 'A',
+    }),
     search: jest.fn().mockResolvedValue([]),
   };
 
@@ -28,15 +33,21 @@ describe('PropertiesController', () => {
   });
 
   it('POST /properties -> delegates to service.addProperty', async () => {
-    const dto = { address: 'A', suburb: 'X', salePrice: 100, description: 'A' };
-    const result = await controller.create(dto as any);
+    const dto: CreatePropertyDto = {
+      address: 'A',
+      suburb: 'X',
+      salePrice: 100,
+      description: 'A',
+    };
+    const result = await controller.create(dto);
     expect(mockService.addProperty).toHaveBeenCalledWith(dto);
     expect(result.id).toBeDefined();
   });
 
   it('GET /properties -> delegates to service.search', async () => {
-    const result = await controller.search({ suburb: 'X' } as any);
-    expect(mockService.search).toHaveBeenCalledWith({ suburb: 'X' });
+    const q: SearchPropertiesDto = { suburb: 'X' };
+    const result = await controller.search(q);
+    expect(mockService.search).toHaveBeenCalledWith(q);
     expect(result).toEqual([]);
   });
 });

@@ -1,13 +1,22 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PropertiesService } from './properties.service';
 import { CreatePropertyDto } from './properties/dto/create-property.dto';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
 describe('PropertiesService', () => {
   let service: PropertiesService;
+  const mockCache = {
+    get: jest.fn(),
+    set: jest.fn(),
+    del: jest.fn(),
+  } as const;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [PropertiesService],
+      providers: [
+        PropertiesService,
+        { provide: CACHE_MANAGER, useValue: mockCache },
+      ],
     }).compile();
 
     service = module.get<PropertiesService>(PropertiesService);
