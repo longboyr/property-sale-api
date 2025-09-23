@@ -5,13 +5,24 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PropertiesService = void 0;
 const common_1 = require("@nestjs/common");
+const cache_manager_1 = require("@nestjs/cache-manager");
 const crypto_1 = require("crypto");
 let PropertiesService = class PropertiesService {
+    cache;
+    constructor(cache) {
+        this.cache = cache;
+    }
     properties = [];
-    addProperty(payload) {
+    async addProperty(payload) {
         const property = {
             id: (0, crypto_1.randomUUID)(),
             address: payload.address,
@@ -21,22 +32,17 @@ let PropertiesService = class PropertiesService {
             createdAt: new Date(),
         };
         this.properties.push(property);
+        await this.cache.del(this.getSuburbAvgKey(property.suburb));
         return property;
     }
-    search(query) {
+    async search(query) {
         const all = this.properties;
         const target = query.suburb
             ? all.filter((p) => p.suburb === query.suburb)
             : all.slice();
         if (target.length === 0)
             return [];
-        const suburbAgg = new Map();
-        for (const p of all) {
-            const agg = suburbAgg.get(p.suburb) ?? { sum: 0, count: 0 };
-            agg.sum += p.salePrice;
-            agg.count += 1;
-            suburbAgg.set(p.suburb, agg);
-        }
+        const suburbAgg = await this.getOrBuildSuburbAverages(all);
         const epsilon = 1e-6;
         const getPosition = (price, suburb) => {
             const agg = suburbAgg.get(suburb);
@@ -53,9 +59,40 @@ let PropertiesService = class PropertiesService {
             description: p.description,
         }));
     }
+    getSuburbAvgKey(suburb) {
+        return `suburb:avg:${suburb}`;
+    }
+    async getOrBuildSuburbAverages(all) {
+        const suburbs = Array.from(new Set(all.map((p) => p.suburb)));
+        const result = new Map();
+        await Promise.all(suburbs.map(async (s) => {
+            const cached = await this.cache.get(this.getSuburbAvgKey(s));
+            if (cached) {
+                result.set(s, cached);
+            }
+        }));
+        const misses = suburbs.filter((s) => !result.has(s));
+        if (misses.length > 0) {
+            const fresh = new Map();
+            for (const p of all) {
+                const agg = fresh.get(p.suburb) ?? { sum: 0, count: 0 };
+                agg.sum += p.salePrice;
+                agg.count += 1;
+                fresh.set(p.suburb, agg);
+            }
+            await Promise.all(misses.map(async (s) => {
+                const agg = fresh.get(s) ?? { sum: 0, count: 0 };
+                await this.cache.set(this.getSuburbAvgKey(s), agg, 60_000);
+                result.set(s, agg);
+            }));
+        }
+        return result;
+    }
 };
 exports.PropertiesService = PropertiesService;
 exports.PropertiesService = PropertiesService = __decorate([
-    (0, common_1.Injectable)()
+    (0, common_1.Injectable)(),
+    __param(0, (0, common_1.Inject)(cache_manager_1.CACHE_MANAGER)),
+    __metadata("design:paramtypes", [Object])
 ], PropertiesService);
 //# sourceMappingURL=properties.service.js.map

@@ -5,6 +5,6 @@ import type { Property, PropertySearchResult } from './properties/types';
 export declare class PropertiesController {
     private readonly propertiesService;
     constructor(propertiesService: PropertiesService);
-    create(dto: CreatePropertyDto): Property;
-    search(query: SearchPropertiesDto): PropertySearchResult[];
+    create(dto: CreatePropertyDto): Promise<Property>;
+    search(query: SearchPropertiesDto): Promise<PropertySearchResult[]>;
 }

@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PropertiesController = void 0;
 const common_1 = require("@nestjs/common");
+const swagger_1 = require("@nestjs/swagger");
 const create_property_dto_1 = require("./properties/dto/create-property.dto");
 const search_properties_dto_1 = require("./properties/dto/search-properties.dto");
 const properties_service_1 = require("./properties.service");
@@ -22,29 +23,34 @@ let PropertiesController = class PropertiesController {
     constructor(propertiesService) {
         this.propertiesService = propertiesService;
     }
-    create(dto) {
+    async create(dto) {
         return this.propertiesService.addProperty(dto);
     }
-    search(query) {
+    async search(query) {
         return this.propertiesService.search(query);
     }
 };
 exports.PropertiesController = PropertiesController;
 __decorate([
     (0, common_1.Post)(),
+    (0, swagger_1.ApiOperation)({ summary: 'Add a property for sale' }),
+    (0, swagger_1.ApiResponse)({ status: 201, description: 'Property created' }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [create_property_dto_1.CreatePropertyDto]),
-    __metadata("design:returntype", Object)
+    __metadata("design:returntype", Promise)
 ], PropertiesController.prototype, "create", null);
 __decorate([
     (0, common_1.Get)(),
+    (0, swagger_1.ApiOperation)({ summary: 'Search properties, optionally by suburb' }),
+    (0, swagger_1.ApiResponse)({ status: 200, description: 'List of properties' }),
     __param(0, (0, common_1.Query)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [search_properties_dto_1.SearchPropertiesDto]),
-    __metadata("design:returntype", Array)
+    __metadata("design:returntype", Promise)
 ], PropertiesController.prototype, "search", null);
 exports.PropertiesController = PropertiesController = __decorate([
+    (0, swagger_1.ApiTags)('properties'),
     (0, common_1.Controller)('properties'),
     __metadata("design:paramtypes", [properties_service_1.PropertiesService])
 ], PropertiesController);

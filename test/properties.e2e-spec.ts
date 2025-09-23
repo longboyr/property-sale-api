@@ -1,10 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { CacheModule } from '@nestjs/cache-manager';
 import request, { Response } from 'supertest';
 import type { Server } from 'http';
 import { PropertiesModule } from './../src/properties/properties.module';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
+
+type CreatedProperty = {
+  id: string;
+  address: string;
+  suburb: string;
+  salePrice: number;
+  description: string;
+  createdAt: string | Date;
+};
+
+type SearchResult = {
+  address: string;
+  suburb: string;
+  salePrice: number;
+  pricePosition: 'ABOVE' | 'BELOW' | 'EQUAL';
+  description: string;
+};
 
 describe('Properties (e2e)', () => {
   let app: INestApplication;
@@ -18,11 +34,9 @@ describe('Properties (e2e)', () => {
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [CacheModule.register({ isGlobal: true }), PropertiesModule],
-    })
-      .overrideProvider(CACHE_MANAGER)
-      .useValue(mockCache)
-      .compile();
+      imports: [PropertiesModule],
+      providers: [{ provide: CACHE_MANAGER, useValue: mockCache }],
+    }).compile();
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
@@ -55,14 +69,16 @@ describe('Properties (e2e)', () => {
     };
 
     const res1: Response = await request(server).post('/properties').send(p1);
+    const body1 = res1.body as CreatedProperty;
     expect(res1.status).toBe(201);
-    expect(res1.body.id).toBeDefined();
-    expect(res1.body.address).toBe('A');
+    expect(body1.id).toBeDefined();
+    expect(body1.address).toBe('A');
 
     const res2: Response = await request(server).post('/properties').send(p2);
+    const body2 = res2.body as CreatedProperty;
     expect(res2.status).toBe(201);
-    expect(res2.body.id).toBeDefined();
-    expect(res2.body.address).toBe('B');
+    expect(body2.id).toBeDefined();
+    expect(body2.address).toBe('B');
   });
 
   it('GET /properties?suburb=X returns results with pricePosition relative to avg', async () => {
@@ -70,11 +86,7 @@ describe('Properties (e2e)', () => {
       .get('/properties')
       .query({ suburb: 'X' });
     expect(res.status).toBe(200);
-    const list: Array<{
-      address: string;
-      pricePosition: string;
-      suburb: string;
-    }> = res.body;
+    const list: SearchResult[] = res.body as SearchResult[];
     expect(list.length).toBeGreaterThanOrEqual(2);
     const byAddress = new Map(list.map((r) => [r.address, r.pricePosition]));
     expect(byAddress.get('A')).toBe('BELOW');
@@ -84,11 +96,7 @@ describe('Properties (e2e)', () => {
   it('GET /properties returns all with required fields', async () => {
     const res: Response = await request(server).get('/properties');
     expect(res.status).toBe(200);
-    const list: Array<{
-      address: string;
-      salePrice: number;
-      pricePosition: string;
-    }> = res.body;
+    const list: SearchResult[] = res.body as SearchResult[];
     expect(Array.isArray(list)).toBe(true);
     expect(list[0]).toHaveProperty('address');
     expect(list[0]).toHaveProperty('salePrice');

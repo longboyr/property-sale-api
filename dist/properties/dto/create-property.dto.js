@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CreatePropertyDto = void 0;
 const class_validator_1 = require("class-validator");
+const swagger_1 = require("@nestjs/swagger");
 class CreatePropertyDto {
     address;
     suburb;
@@ -19,21 +20,28 @@ class CreatePropertyDto {
 }
 exports.CreatePropertyDto = CreatePropertyDto;
 __decorate([
+    (0, swagger_1.ApiProperty)({ example: '10 Main St', description: 'Street address' }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreatePropertyDto.prototype, "address", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({ example: 'Richmond', description: 'Suburb name' }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreatePropertyDto.prototype, "suburb", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        example: 900000,
+        description: 'Sale price in cents or dollars',
+    }),
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.IsPositive)(),
     __metadata("design:type", Number)
 ], CreatePropertyDto.prototype, "salePrice", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({ example: '3 bed townhouse', description: 'Short description' }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
