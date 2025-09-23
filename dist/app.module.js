@@ -11,7 +11,6 @@ const cache_manager_1 = require("@nestjs/cache-manager");
 const common_1 = require("@nestjs/common");
 const core_1 = require("@nestjs/core");
 const config_1 = require("@nestjs/config");
-const cache_manager_redis_yet_1 = require("cache-manager-redis-yet");
 const app_controller_1 = require("./app.controller");
 const app_service_1 = require("./app.service");
 const properties_module_1 = require("./properties/properties.module");
@@ -23,15 +22,9 @@ exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
             config_1.ConfigModule.forRoot({ isGlobal: true }),
-            cache_manager_1.CacheModule.registerAsync({
+            cache_manager_1.CacheModule.register({
                 isGlobal: true,
-                useFactory: async () => {
-                    const store = await (0, cache_manager_redis_yet_1.redisStore)({
-                        url: process.env.REDIS_URL ?? 'redis://localhost:6379',
-                        ttl: 60,
-                    });
-                    return { store };
-                },
+                ttl: 60,
             }),
             properties_module_1.PropertiesModule,
         ],

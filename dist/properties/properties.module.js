@@ -10,13 +10,15 @@ exports.PropertiesModule = void 0;
 const common_1 = require("@nestjs/common");
 const properties_controller_1 = require("../properties.controller");
 const properties_service_1 = require("../properties.service");
+const event_bus_service_1 = require("./event-bus.service");
+const property_aggregate_handler_1 = require("./property-aggregate.handler");
 let PropertiesModule = class PropertiesModule {
 };
 exports.PropertiesModule = PropertiesModule;
 exports.PropertiesModule = PropertiesModule = __decorate([
     (0, common_1.Module)({
         controllers: [properties_controller_1.PropertiesController],
-        providers: [properties_service_1.PropertiesService],
+        providers: [properties_service_1.PropertiesService, event_bus_service_1.EventBusService, property_aggregate_handler_1.PropertyAggregateHandler],
         exports: [properties_service_1.PropertiesService],
     })
 ], PropertiesModule);

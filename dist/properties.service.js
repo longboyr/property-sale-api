@@ -16,10 +16,13 @@ exports.PropertiesService = void 0;
 const common_1 = require("@nestjs/common");
 const cache_manager_1 = require("@nestjs/cache-manager");
 const crypto_1 = require("crypto");
+const event_bus_service_1 = require("./properties/event-bus.service");
 let PropertiesService = class PropertiesService {
     cache;
-    constructor(cache) {
+    events;
+    constructor(cache, events) {
         this.cache = cache;
+        this.events = events;
     }
     properties = [];
     async addProperty(payload) {
@@ -32,7 +35,10 @@ let PropertiesService = class PropertiesService {
             createdAt: new Date(),
         };
         this.properties.push(property);
-        await this.cache.del(this.getSuburbAvgKey(property.suburb));
+        await this.events.emit(event_bus_service_1.PROPERTY_CREATED, {
+            suburb: property.suburb,
+            price: property.salePrice,
+        });
         return property;
     }
     async search(query) {
@@ -42,7 +48,8 @@ let PropertiesService = class PropertiesService {
             : all.slice();
         if (target.length === 0)
             return [];
-        const suburbAgg = await this.getOrBuildSuburbAverages(all);
+        const requestedSuburbs = Array.from(new Set(target.map((p) => p.suburb)));
+        const suburbAgg = await this.getOrBuildSuburbAverages(requestedSuburbs, all);
         const epsilon = 1e-6;
         const getPosition = (price, suburb) => {
             const agg = suburbAgg.get(suburb);
@@ -62,8 +69,7 @@ let PropertiesService = class PropertiesService {
     getSuburbAvgKey(suburb) {
         return `suburb:avg:${suburb}`;
     }
-    async getOrBuildSuburbAverages(all) {
-        const suburbs = Array.from(new Set(all.map((p) => p.suburb)));
+    async getOrBuildSuburbAverages(suburbs, all) {
         const result = new Map();
         await Promise.all(suburbs.map(async (s) => {
             const cached = await this.cache.get(this.getSuburbAvgKey(s));
@@ -82,7 +88,7 @@ let PropertiesService = class PropertiesService {
             }
             await Promise.all(misses.map(async (s) => {
                 const agg = fresh.get(s) ?? { sum: 0, count: 0 };
-                await this.cache.set(this.getSuburbAvgKey(s), agg, 60_000);
+                await this.cache.set(this.getSuburbAvgKey(s), agg, 86_400_000);
                 result.set(s, agg);
             }));
         }
@@ -93,6 +99,6 @@ exports.PropertiesService = PropertiesService;
 exports.PropertiesService = PropertiesService = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, common_1.Inject)(cache_manager_1.CACHE_MANAGER)),
-    __metadata("design:paramtypes", [Object])
+    __metadata("design:paramtypes", [Object, event_bus_service_1.EventBusService])
 ], PropertiesService);
 //# sourceMappingURL=properties.service.js.map

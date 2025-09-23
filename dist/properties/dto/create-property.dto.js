@@ -20,28 +20,28 @@ class CreatePropertyDto {
 }
 exports.CreatePropertyDto = CreatePropertyDto;
 __decorate([
-    (0, swagger_1.ApiProperty)({ example: '10 Main St', description: 'Street address' }),
+    (0, swagger_1.ApiProperty)({ example: '559 Aparente St', description: 'Street address' }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreatePropertyDto.prototype, "address", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ example: 'Richmond', description: 'Suburb name' }),
+    (0, swagger_1.ApiProperty)({ example: 'South Cotabato', description: 'Suburb name' }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreatePropertyDto.prototype, "suburb", void 0);
 __decorate([
     (0, swagger_1.ApiProperty)({
-        example: 900000,
-        description: 'Sale price in cents or dollars',
+        example: 10000,
+        description: 'Sale price',
     }),
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.IsPositive)(),
     __metadata("design:type", Number)
 ], CreatePropertyDto.prototype, "salePrice", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ example: '3 bed townhouse', description: 'Short description' }),
+    (0, swagger_1.ApiProperty)({ example: '3 beds house', description: 'Short description' }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)

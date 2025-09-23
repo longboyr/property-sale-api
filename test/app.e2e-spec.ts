@@ -16,9 +16,9 @@ describe.skip('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET)', async () => {
+  it('/health (GET)', async () => {
     const server: Server = app.getHttpServer() as Server;
-    const res = await request(server).get('/');
+    const res = await request(server).get('/health');
     expect(res.status).toBe(200);
     expect(res.text).toBe('Hello World!');
   });

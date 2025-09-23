@@ -9,10 +9,17 @@ import {
   Property,
   PropertySearchResult,
 } from './properties/types';
+import {
+  EventBusService,
+  PROPERTY_CREATED,
+} from './properties/event-bus.service';
 
 @Injectable()
 export class PropertiesService {
-  constructor(@Inject(CACHE_MANAGER) private readonly cache: Cache) {}
+  constructor(
+    @Inject(CACHE_MANAGER) private readonly cache: Cache,
+    private readonly events: EventBusService,
+  ) {}
   private readonly properties: Property[] = [];
 
   async addProperty(payload: CreatePropertyDto): Promise<Property> {
@@ -25,7 +32,10 @@ export class PropertiesService {
       createdAt: new Date(),
     };
     this.properties.push(property);
-    await this.cache.del(this.getSuburbAvgKey(property.suburb));
+    await this.events.emit(PROPERTY_CREATED, {
+      suburb: property.suburb,
+      price: property.salePrice,
+    });
     return property;
   }
 
@@ -37,7 +47,11 @@ export class PropertiesService {
 
     if (target.length === 0) return [];
 
-    const suburbAgg = await this.getOrBuildSuburbAverages(all);
+    const requestedSuburbs = Array.from(new Set(target.map((p) => p.suburb)));
+    const suburbAgg = await this.getOrBuildSuburbAverages(
+      requestedSuburbs,
+      all,
+    );
 
     const epsilon = 1e-6;
     const getPosition = (price: number, suburb: string): PricePosition => {
@@ -61,13 +75,11 @@ export class PropertiesService {
   }
 
   private async getOrBuildSuburbAverages(
+    suburbs: string[],
     all: Property[],
   ): Promise<Map<string, { sum: number; count: number }>> {
-    // Try load per-suburb from cache first; build any misses
-    const suburbs = Array.from(new Set(all.map((p) => p.suburb)));
     const result = new Map<string, { sum: number; count: number }>();
 
-    // Attempt to fetch cached entries
     await Promise.all(
       suburbs.map(async (s) => {
         const cached = await this.cache.get<{ sum: number; count: number }>(
@@ -79,7 +91,6 @@ export class PropertiesService {
       }),
     );
 
-    // Build aggregates for misses
     const misses = suburbs.filter((s) => !result.has(s));
     if (misses.length > 0) {
       const fresh = new Map<string, { sum: number; count: number }>();
@@ -89,11 +100,10 @@ export class PropertiesService {
         agg.count += 1;
         fresh.set(p.suburb, agg);
       }
-      // Store only the misses
       await Promise.all(
         misses.map(async (s) => {
           const agg = fresh.get(s) ?? { sum: 0, count: 0 };
-          await this.cache.set(this.getSuburbAvgKey(s), agg, 60_000);
+          await this.cache.set(this.getSuburbAvgKey(s), agg, 86_400_000);
           result.set(s, agg);
         }),
       );
